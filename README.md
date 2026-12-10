@@ -1,7 +1,6 @@
 # F-OffBook
 
-A local Linux utility to review and purge **your own** Facebook friend list while keeping explicit control over every removal. Python 3.12+ and Playwright, with a local-only review web UI. See `SPEC.md` (behaviour), `RULES.md` (how work is done) and `CHECK.md` (progress).
-
+A local Linux utility to review and purge **your own** Facebook friend list while keeping explicit control over every removal. Python 3.12+ and Playwright, with a local-only review web UI. 
 **Status:** all commands implemented. Live-tested so far: several real scans, friend removals end-to-end (single tab), `execute --resolve-ids`, and an organisation Page unfollowed (Club23). Not yet live-tested: `-w/--windows` parallel tabs (its browser mechanism was checked against a local page) and the Liked/Unlike flow. Groups are not handled.
 
 ## Terms-of-service disclaimer
@@ -173,4 +172,4 @@ Tool configuration is in `pyproject.toml`.
 - Account identity falls back to the canonical username URL when no numeric ID is available.
 - Tests render fixtures in headless Chromium (tests only; the tool itself is always headed). They make no network calls.
 - `execute -w` parallel tabs and the Page Liked/Unlike flow have not been exercised live yet; the Page Unfollow flow was validated live on one organisation.
-- Single-target problems (page will not load, no removable control, failed click, unverifiable result) are now `skipped`/`uncertain` and do not stop the run; a tab still stops after 10 such targets in a row. (Owner-approved exceptions recorded in RULES.md.)
+- Single-target problems (page will not load, no removable control, failed click, unverifiable result) are now `skipped`/`uncertain` and do not stop the run; a tab still stops after 10 such targets in a row. (Owner-approved relaxations of the original fail-closed rules, decided 2026-12-08.)
