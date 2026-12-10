@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>F-OffBook review</title>
+<meta name="csrf-token" content="{{ csrf }}">
+<link rel="stylesheet" href="/static/review.css">
+<script src="/static/review.js" defer></script>
+</head>
+{% if scan %}
+<body data-scan="{{ scan.id }}" data-match-count="{{ match_targetable }}" data-q="{{ filters.q }}"
+      data-list-state="{{ filters.state }}" data-whitelist-count="{{ whitelist_count }}">
+{% else %}
+<body>
+{% endif %}
+{% if running_execution %}
+<div class="run-banner" id="run-banner">
+  Execution #{{ running_execution.id }} is running (manifest {{ running_execution.manifest_id }}).
+  <button type="button" id="run-pause">Pause</button>
+  <button type="button" id="run-stop">Stop</button>
+</div>
+{% endif %}
+<header>
+  <h1>F-OffBook review</h1>
+  <p id="status" role="status" aria-live="polite"></p>
+  <p class="legend">Keep = stays a friend &middot; Remove = goes on the unfriend manifest
+    (nothing is removed from Facebook here) &middot; Undecided = decide later</p>
+</header>
+
+{% if not scan %}
+<main><p>No scan found. Run <code>f-offbook scan</code> first.</p></main>
+{% else %}
+<main>
+  <section class="summary">
+    <p>
+      Scan {{ scan.id }} &middot; <strong class="scan-{{ scan.status }}">{{ scan.status }}</strong>
+      &middot; {{ scan.friend_count }} collected{% if scan.displayed_count is not none %}
+      of {{ scan.displayed_count }} displayed{% endif %} &middot; {{ scan.ended_at }}
+    </p>
+    {% if scan.warnings %}
+    <ul class="warnings">{% for w in scan.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p class="counts">
+      Total <b id="count-total">{{ counts.total }}</b> &middot;
+      Undecided <b id="count-undecided">{{ counts.undecided }}</b> &middot;
+      Keep <b id="count-keep">{{ counts.keep }}</b> &middot;
+      Remove <b id="count-remove">{{ counts.remove }}</b> &middot;
+      Non-targetable <b id="count-non_targetable">{{ counts.non_targetable }}</b> &middot;
+      Selected on page <b id="selected-count">0</b>
+    </p>
+  </section>
+
+  <form method="get" action="/" class="filters">
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search names" id="search"
+           aria-label="Search names">
+    <select name="state" aria-label="State filter">
+      {% for s in state_filters %}<option value="{{ s }}" {% if s == filters.state %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="sort" aria-label="Sort by">
+      {% for s in sorts %}<option value="{{ s }}" {% if s == filters.sort %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="dir" aria-label="Direction">
+      <option value="asc" {% if filters.dir == 'asc' %}selected{% endif %}>asc</option>
+      <option value="desc" {% if filters.dir == 'desc' %}selected{% endif %}>desc</option>
+    </select>
+    <select name="per_page" aria-label="Rows per page">
+      {% for n in page_sizes %}<option value="{{ n }}" {% if n == filters.per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <button type="submit">Apply</button>
+  </form>
+
+  <section class="bulk-bar">
+    <span>{{ matching }} match this filter ({{ match_targetable }} targetable).</span>
+    {% for s in states %}
+    <button type="button" class="bulk" data-state="{{ s }}"
+            title="Applies to EVERY matching friend on ALL pages — {{ match_targetable }} in total"
+            {% if not match_targetable %}disabled{% endif %}>
+      Mark all {{ match_targetable }} matching: {{ s }}</button>
+    {% endfor %}
+    <a href="/export?scan={{ scan.id }}&amp;format=json">Export JSON</a>
+    <a href="/export?scan={{ scan.id }}&amp;format=csv">Export CSV</a>
+    <label>Import <input type="file" id="import-file" accept=".json,.csv"></label>
+  </section>
+
+  <section class="selection-bar" aria-label="Selection actions">
+    <b><span id="sel-n">0</span> selected</b>
+    {% for s in states %}
+    <button type="button" class="sel-act sel-{{ s }}" data-state="{{ s }}" disabled
+            title="Mark the selected friends as {{ s }}">{{ s }}</button>
+    {% endfor %}
+    <button type="button" id="sel-clear" disabled
+            title="Unselect everything on this page">Clear selection</button>
+    <button type="button" id="undo" title="Revert the most recent change">
+      Undo last change (z)</button>
+  </section>
+
+  <table>
+    <thead><tr>
+      <th><label title="Select or deselect every targetable friend on this page">
+        <input type="checkbox" id="pick-page" aria-label="Select all on this page"> Select all</label></th>
+      <th>Name</th><th>Profile</th><th>State</th><th>Set</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr class="friend-row" data-id="{{ row.id }}" data-state="{{ row.state }}"
+        data-targetable="{{ 1 if row.targetable else 0 }}" tabindex="-1">
+      <td>{% if row.targetable %}<input type="checkbox" class="pick" aria-label="Select {{ row.name }}">{% endif %}</td>
+      <td class="name">{{ row.name }}</td>
+      <td>{% if row.url %}<a href="{{ row.url }}" rel="noopener noreferrer" target="_blank">profile</a>{% else %}&mdash;{% endif %}</td>
+      <td>{% if row.targetable %}<span class="state">{{ row.state }}</span>{% else %}<span class="state non-targetable">non-targetable</span>{% endif %}</td>
+      <td>
+        {% if row.targetable %}
+        {% for s in states %}<button type="button" class="act" data-state="{{ s }}" title="Mark {{ row.name }} as {{ s }}">{{ s }}</button>{% endfor %}
+        {% else %}<em>no stable identifier</em>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No friends match this filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <nav class="pager">
+    {% if prev_url %}<a href="{{ prev_url }}">&larr; Prev</a>{% endif %}
+    Page {{ page }} of {{ pages }}
+    {% if next_url %}<a href="{{ next_url }}">Next &rarr;</a>{% endif %}
+  </nav>
+
+  <details class="whitelist">
+    <summary>Whitelist mode</summary>
+    <p>Marks every targetable friend who is not marked Keep as <b>Remove</b>
+      (<span id="wl-count">{{ whitelist_count }}</span> friends right now). Nothing is removed from Facebook by this step.</p>
+    {% if can_whitelist %}
+    <label>Type <code>{{ phrase }}</code>: <input type="text" id="wl-confirm" autocomplete="off"></label>
+    <button type="button" id="wl-go">Mark non-kept friends as Remove</button>
+    {% else %}
+    <p class="error">Not available: this scan is {{ scan.status }}. Re-scan until it is complete.</p>
+    {% endif %}
+  </details>
+
+  <details class="help">
+    <summary>Keyboard shortcuts</summary>
+    <ul>
+      <li><kbd>&darr;</kbd> / <kbd>&uarr;</kbd> move between rows</li>
+      <li><kbd>Space</kbd> select or deselect the focused row; <kbd>a</kbd> selects the page</li>
+      <li><kbd>k</kbd> Keep &middot; <kbd>r</kbd> Remove &middot; <kbd>u</kbd> Undecided
+        (applies to selected rows, or the focused row)</li>
+      <li><kbd>z</kbd> undo the last change &middot; <kbd>/</kbd> search</li>
+    </ul>
+  </details>
+</main>
+{% endif %}
+  <p class="legend">When you're done marking: press Ctrl+C in the terminal running
+    <code>review</code>, then run <code>python -m f_offbook execute</code>.</p>
+</body>
+</html>
