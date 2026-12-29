@@ -183,7 +183,7 @@ def _finish(store: Store, execution_id: int, status: str, reason: str | None) ->
 def _classify_probe(attempt: AttemptRow, probe: ProfileProbe) -> tuple[str, str | None] | None:
     """Map a profile probe to (state, reason), or None meaning 'proceed to removal'.
 
-    Identity rule (spec section 5): numeric ID must match when the manifest has one;
+    Identity rule: numeric ID must match when the manifest has one;
     lacking one, the canonical username URL must match. The page's display name is
     not compared (the heading locator can read unrelated headings), nor is the name in
     the confirmation dialog; identity rests on the numeric ID / canonical URL.
@@ -264,7 +264,7 @@ def _work(
 ) -> _Outcome:
     """One tab's loop: claim a pending attempt, probe, unfriend, verify. Never retries.
 
-    Ordering guarantees (spec section 6): the in_progress state is committed
+    Ordering guarantees: the in_progress state is committed
     *before* the destructive click; ambiguity anywhere yields a stop, not a guess.
     """
     trouble = 0  # consecutive targets this tab could not process (drift/outage detector)

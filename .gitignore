@@ -103,3 +103,7 @@ $RECYCLE.BIN/
 *.tmp
 *.orig
 *.rej
+
+# Private notes
+/dev-doc/
+/RULES.md
